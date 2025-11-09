@@ -1,0 +1,22 @@
+{% extends 'shop/base.html' %}
+{% block content %}
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="file" name="image" required>
+    <button type="submit">Search</button>
+</form>
+
+<h2>Results:</h2>
+<div>
+    {% if products %}
+        {% for product in products %}
+            <div style="margin:10px; display:inline-block;">
+                <img src="{{ product.image.url }}" width="150"><br>
+                {{ product.name }}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No matching products found.</p>
+    {% endif %}
+</div>
+{% endblock %}

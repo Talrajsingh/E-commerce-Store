@@ -1,0 +1,155 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-6 mb-4">
+                <div class="card border-0 shadow-sm">
+                    <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <h2 class="mb-3">{{ product.name }}</h2>
+                <div class="d-flex align-items-center mb-3">
+                    <div class="text-warning me-2">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= product.average_rating %}
+                                <i class="fas fa-star"></i>
+                            {% else %}
+                                <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <span class="text-muted">({{ product.review_count }} reviews)</span>
+                </div>
+                <h3 class="text-primary mb-4">${{ product.price }}</h3>
+                <p class="mb-4">{{ product.description }}</p>
+                
+                <div class="d-flex mb-4">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'add_to_cart' product.id %}" class="btn btn-primary me-3">Add to Cart</a>
+                        <a href="{% url 'add_to_wishlist' product.id %}" class="btn btn-outline-danger">
+                            <i class="far fa-heart"></i> Add to Wishlist
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-primary me-3">Login to Purchase</a>
+                    {% endif %}
+                </div>
+                
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body">
+                        <div class="d-flex">
+                            <i class="fas fa-truck text-primary me-3 mt-1"></i>
+                            <div>
+                                <h5 class="mb-1">Free Delivery</h5>
+                                <p class="mb-0 text-muted">Get free delivery on all orders over $50</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <ul class="nav nav-tabs" id="productTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="description-tab" data-bs-toggle="tab" data-bs-target="#description" type="button" role="tab">Description</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button" role="tab">Reviews ({{ reviews.count }})</button>
+                            </li>
+                        </ul>
+                        <div class="tab-content p-3" id="productTabsContent">
+                            <div class="tab-pane fade show active" id="description" role="tabpanel">
+                                <h4>Product Details</h4>
+                                <p>{{ product.description }}</p>
+                                <ul>
+                                    <li>High-quality materials</li>
+                                    <li>Manufacturer warranty included</li>
+                                    <li>Easy to use and maintain</li>
+                                </ul>
+                            </div>
+                            <div class="tab-pane fade" id="reviews" role="tabpanel">
+                                <div class="mb-4">
+                                    <h4>Customer Reviews</h4>
+                                    {% if user.is_authenticated %}
+                                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#reviewModal">
+                                            Write a Review
+                                        </button>
+                                    {% else %}
+                                        <a href="{% url 'login' %}" class="btn btn-primary btn-sm">Login to Review</a>
+                                    {% endif %}
+                                </div>
+                                
+                                {% for review in reviews %}
+                                <div class="card border-0 shadow-sm mb-3">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between mb-2">
+                                            <h5 class="mb-0">{{ review.user.username }}</h5>
+                                            <div class="text-warning">
+                                                {% for i in "12345" %}
+                                                    {% if forloop.counter <= review.rating %}
+                                                        <i class="fas fa-star"></i>
+                                                    {% else %}
+                                                        <i class="far fa-star"></i>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        <p class="text-muted"><small>{{ review.created_at|date:"F d, Y" }}</small></p>
+                                        <p>{{ review.comment }}</p>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <p>No reviews yet. Be the first to review!</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reviewModalLabel">Write a Review</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'add_review' product.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Rating</label>
+                        <div class="rating-input">
+                            {% for i in "54321" %}
+                                <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" {% if forloop.first %}checked{% endif %}>
+                                <label for="star{{ i }}" class="fas fa-star"></label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="comment" class="form-label">Review</label>
+                        <textarea class="form-control" id="comment" name="comment" rows="5" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Submit Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

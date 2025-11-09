@@ -1,0 +1,66 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}{{ selected_category }} Products{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+  <h2 class="text-center mb-4">{{ selected_category }} Products</h2>
+
+  <!-- Category Filter Buttons -->
+  {% comment %} <div class="text-center mb-4">
+    {% for key, value in categories %}
+      <a href="{% url 'products_by_category' key %}"
+         class="btn {% if selected_category == key %}btn-primary{% else %}btn-outline-primary{% endif %} m-1">
+        {{ value }}
+      </a>
+    {% endfor %}
+  </div> {% endcomment %}
+
+  <!-- Subcategory Dropdown (only if subcategories exist) -->
+  {% if subcategories %}
+  <div class="text-center mb-4">
+    <form method="get" id="subcategoryForm">
+      <select name="subcategory" class="form-select w-auto d-inline-block" onchange="this.form.submit()">
+        <option value="">All {{ selected_category }}</option>
+        {% for sub in subcategories %}
+          <option value="{{ sub }}" {% if selected_subcategory == sub %}selected{% endif %}>{{ sub }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- Product Cards -->
+  <div class="row">
+    {% for product in products %}
+    <div class="col-md-4 mb-4">
+      <div class="card h-100 border-0 shadow-lg">
+        {% if product.image %}
+        <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+        {% else %}
+        <img src="https://via.placeholder.com/300x230.png?text=No+Image" class="card-img-top" alt="No image">
+        {% endif %}
+        <div class="card-body">
+          <h5 class="card-title">{{ product.name }}</h5>
+          <p class="text-muted">₹{{ product.price }}</p>
+          <p class="card-text">{{ product.description|truncatechars:70 }}</p>
+        </div>
+        <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
+          <a href="{% url 'product_detail' product.id %}" class="btn btn-outline-primary btn-sm">Details</a>
+          {% if user.is_authenticated and request.session.frontend_logged_in %}
+            <div>
+              <a href="{% url 'add_to_cart' product.id %}" class="btn btn-sm btn-success me-1">Add</a>
+              <a href="{% url 'add_to_wishlist' product.id %}" class="btn btn-sm btn-outline-danger">
+                <i class="far fa-heart"></i>
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <p class="text-center text-muted">No products in this subcategory yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

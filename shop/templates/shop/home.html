@@ -1,0 +1,207 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<style>
+  .category-btn {
+    background: #1e3c72;  /* Deep classy blue */
+    color: #fff;
+    border: none;
+    padding: 12px 28px;
+    font-size: 15px;
+    font-weight: 500;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin: 6px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+  }
+
+  /* Variations for some buttons */
+  .category-btn:nth-child(2) { background: #2c5364; } /* Fashion - teal gray */
+  .category-btn:nth-child(3) { background: #0f2027; } /* Home & Furniture - dark slate */
+  .category-btn:nth-child(4) { background: #283c86; } /* Sports - indigo */
+  .category-btn:nth-child(5) { background: #1c1c1c; } /* Books - black */
+  .category-btn:nth-child(6) { background: #3a6073; } /* Beauty - muted teal */
+  .category-btn:nth-child(7) { background: #134e5e; } /* Groceries - dark cyan */
+  .category-btn:nth-child(8) { background: #243B55; } /* Toys - deep navy */
+
+  /* Hover effect */
+  .category-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.25);
+    filter: brightness(1.1);
+  }
+
+  .category-btn:active {
+    transform: scale(0.96);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .form-control:focus {
+    box-shadow: 0 0 8px rgba(13,110,253,0.3);
+    border-color: #0d6efd;
+  }
+</style>
+
+<!-- Greeting Banner -->
+{% if user.is_authenticated and request.session.frontend_logged_in %}
+<div class="alert alert-primary text-center fs-4 fw-bold shadow-sm">
+    👋 Welcome back, {{ user.username }}! Ready to shop today?
+</div>
+{% endif %}
+
+<!-- Hero Banner -->
+<div class="bg-light p-5 text-center rounded shadow-sm">
+    <h1 class="display-5 fw-bold">Welcome to <span class="text-primary">ShopEasy</span></h1>
+    <p class="lead mb-4">Your one-stop destination for quality products at unbeatable prices.</p>
+    <a href="#products" class="btn btn-lg btn-outline-primary"><i class="fas fa-shopping-cart me-2"></i>Start Shopping</a>
+</div>
+<!-- 🔍 Search Bar Section -->
+<div class="container my-4">
+  <form method="POST" enctype="multipart/form-data" action="{% url 'search_results' %}" class="d-flex justify-content-center align-items-center flex-wrap gap-2">
+    {% csrf_token %}
+    <input 
+      type="text" 
+      name="query" 
+      placeholder="Search for products..." 
+      class="form-control w-50 rounded-pill px-3 py-2 shadow-sm"
+    />
+
+    <input 
+      type="file" 
+      name="image" 
+      accept="image/*" 
+      class="form-control w-25 rounded-pill px-3 py-2 shadow-sm"
+    />
+
+    <button 
+      type="submit" 
+      class="btn btn-primary rounded-pill px-4 py-2"
+    >
+      <i class="bi bi-search"></i> Search
+    </button>
+  </form>
+</div>
+
+
+<!-- Browse by Category Section -->
+<section class="py-5 bg-light">
+  <div class="container text-center">zzzz
+    <h2 class="mb-4 fw-bold">Browse by Category</h2>
+    <div class="d-flex justify-content-center gap-3">
+    {% for key, value in categories %}
+        <a href="{% url 'products_by_category' key %}" class="btn btn-primary rounded-pill px-4">
+            {{ value }}
+        </a>
+    {% endfor %}
+    </div>
+  </div>
+</section>
+
+
+<!-- Featured Products Section -->
+<section id="products" class="my-5">
+    <div class="container">
+        <h2 class="text-center mb-4">🌟 Featured Products</h2>
+        <div class="row">
+            {% if products %}
+                {% for product in products %}
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 border-0 shadow-lg">
+                        {% if product.image %}
+                            {% comment %} <img src="/media/{{product.image}}" class="card-img-top" alt="{{ product.name }}" style="height: 230px; object-fit: cover;"> {% endcomment %}
+                            <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+                        {% else %}
+                            <img src="https://via.placeholder.com/300x230.png?text=No+Image" class="card-img-top" alt="No image">
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ product.name }}</h5>
+                            <p class="text-muted">₹{{ product.price }}</p>
+                            <p class="card-text">{{ product.description|truncatechars:70 }}</p>
+                        </div>
+                        <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center">
+                            <a href="{% url 'product_detail' product.id %}" class="btn btn-outline-primary btn-sm">Details</a>
+                            {% if user.is_authenticated and request.session.frontend_logged_in %}  
+                            {% comment %} we have done this in above line because on login in admin panel it is 
+                            with username and on returning on home page so this is showing the username of admin panel like 
+                            welcome ecommerce so to fix it we use this as request.session.frontend_logged_in 
+                            and we ahve also done same changes inn the base.html and in views.py we have changes def user_login to custom_login and
+                            same for the logout also.
+                            {% endcomment %}
+                                <div>
+                                    <a href="{% url 'add_to_cart' product.id %}" class="btn btn-sm btn-success me-1">Add</a>
+                                    <a href="{% url 'add_to_wishlist' product.id %}" class="btn btn-sm btn-outline-danger">
+                                        <i class="far fa-heart"></i>
+                                    </a>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-center text-muted">No products available right now. Please check back later!</p>
+            {% endif %}
+        </div>
+        <div class="text-center mt-4">
+          <a href="{% url 'products_by_category' 'Electronics' %}" class="btn btn-outline-primary btn-lg">
+          See More Products
+          </a>
+        </div>
+    </div>
+</section>
+
+<!-- Why Choose Us -->
+<section id="why-us" class="py-5 bg-light">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold">Why Choose Us?</h2>
+      <p class="text-muted">We provide the best shopping experience just for you.</p>
+    </div>
+    <div class="row g-4">
+      
+      <!-- Card 1 -->
+      <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 p-3">
+          <img src="https://cdn-icons-png.flaticon.com/512/743/743007.png" class="card-img-top p-5" alt="Fast Delivery">
+          <div class="card-body text-center">
+            <h5 class="card-title">Fast Delivery</h5>
+            <p class="card-text text-muted">Get your products delivered to your doorstep quickly and safely.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 p-3">
+          <img src="https://cdn-icons-png.flaticon.com/512/3135/3135706.png" class="card-img-top p-5" alt="Best Prices">
+          <div class="card-body text-center">
+            <h5 class="card-title">Best Prices</h5>
+            <p class="card-text text-muted">We offer competitive prices and amazing discounts every day.</p>
+          </div>
+        </div>
+      </div>
+
+      
+      <!-- Card 3 -->
+    <div class="col-md-4">
+      <div class="card h-100 shadow-sm border-0 p-3">
+        <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" class="card-img-top p-5" alt="Customer Support">
+        <div class="card-body text-center">
+          <h5 class="card-title">24/7 Support</h5>
+          <p class="card-text text-muted">Our support team is always ready to help you anytime, anywhere.</p>
+        </div>
+      </div>
+    </div>
+
+
+    </div>
+  </div>
+</section>
+
+
+
+
+{% endblock %}

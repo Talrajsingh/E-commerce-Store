@@ -1,0 +1,176 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Your Cart{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">Your Shopping Cart</h4>
+
+                        {% if cart_items %}
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Price</th>
+                                        <th>Quantity</th>
+                                        <th>Total</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in cart_items %}
+                                    <tr data-item-id="{{ item.id }}">
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img src="{{ item.product.image.url }}" class="img-fluid rounded me-3" width="60">
+                                                <div>
+                                                    <h6>{{ item.product.name }}</h6>
+                                                    <small class="text-muted">{{ item.product.description|truncatechars:50 }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="product-price">{{ item.product.price }}</td>
+                                        <td>
+                                            <div class="input-group quantity-selector" style="width:120px;">
+                                                <button class="btn btn-outline-secondary decrease" type="button">-</button>
+                                                <input type="text" class="form-control text-center quantity-input" value="{{ item.quantity }}">
+                                                <button class="btn btn-outline-secondary increase" type="button">+</button>
+                                            </div>
+                                        </td>
+                                        <td class="row-total">{{ item.total_price }}</td>
+                                        <td>
+                                            <a href="{% url 'remove_from_cart' item.product.id %}" class="btn btn-sm btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5">
+                            <h5>Your cart is empty</h5>
+                            <a href="{% url 'home' %}" class="btn btn-primary">Continue Shopping</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if cart_items %}
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm sticky-top" style="top:20px;">
+                    <div class="card-body">
+                        <h4 class="card-title mb-4">Order Summary</h4>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Subtotal</span>
+                            <span id="subtotal">{{ subtotal }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Shipping</span>
+                            <span id="shipping">{{ shipping }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Tax</span>
+                            <span id="tax">{{ tax }}</span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between mb-3">
+                            <h5>Total</h5>
+                            <h5 id="total">{{ total }}</h5>
+                        </div>
+                        <a href="{% url 'checkout' %}" class="btn btn-primary w-100 py-2">Proceed to Checkout</a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<!-- jQuery CDN -->
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+
+<script>
+$(document).ready(function(){
+
+    // CSRF setup for AJAX
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            document.cookie.split(';').forEach(function(cookie) {
+                const c = cookie.trim();
+                if (c.startsWith(name + '=')) cookieValue = decodeURIComponent(c.substring(name.length + 1));
+            });
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+    $.ajaxSetup({ headers: { "X-CSRFToken": csrftoken } });
+
+    // Update cart AJAX
+    function updateCart(itemRow) {
+        const input = itemRow.find('.quantity-input');
+        const itemId = itemRow.data('item-id');
+        const quantity = parseInt(input.val());
+
+        $.ajax({
+            url: `/update_cart/${itemId}/`,
+            type: "POST",
+            data: { quantity: quantity },
+            success: function(response){
+                if(response.success){
+                    const price = parseFloat(itemRow.find('.product-price').text());
+                    itemRow.find('.row-total').text((price * quantity).toFixed(2));
+                    $('#subtotal').text(response.subtotal.toFixed(2));
+                    $('#shipping').text(response.shipping.toFixed(2));
+                    $('#tax').text(response.tax.toFixed(2));
+                    $('#total').text(response.total.toFixed(2));
+                }
+            },
+            error: function(err){
+                console.error(err);
+            }
+        });
+    }
+
+    // Increase quantity
+    $(document).on("click", ".increase", function(){
+        const row = $(this).closest("tr");
+        const input = row.find(".quantity-input");
+        input.val(parseInt(input.val()) + 1);
+        updateCart(row);
+    });
+
+    // Decrease quantity
+    $(document).on("click", ".decrease", function(){
+        const row = $(this).closest("tr");
+        const input = row.find(".quantity-input");
+        let val = parseInt(input.val());
+        if(val > 1) {
+            input.val(val - 1);
+            updateCart(row);
+        }
+    });
+
+    // Manual input change
+    $(document).on("change", ".quantity-input", function(){
+        const input = $(this);
+        if(parseInt(input.val()) < 1) input.val(1);
+        const row = input.closest("tr");
+        updateCart(row);
+    });
+
+});
+</script>
+{% endblock %}

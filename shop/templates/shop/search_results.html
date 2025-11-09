@@ -1,0 +1,27 @@
+{% extends 'shop/base.html' %}
+{% block content %}
+<!-- shop/templates/shop/search_results.html -->
+
+<h1>Search Results</h1>
+
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="text" name="query" placeholder="Search by name">
+    <input type="file" name="image">
+    <button type="submit">Search</button>
+</form>
+
+<h2>Results:</h2>
+<div>
+    {% if products %}
+        {% for product in products %}
+            <div style="display:inline-block; margin:10px;">
+                <img src="{{ product.image.url }}" width="150" />
+                <p>{{ product.name }}</p>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No products found.</p>
+    {% endif %}
+</div>
+{% endblock %}
